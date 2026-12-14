@@ -10,7 +10,7 @@
         <a-range-picker v-model:value="dateRange" />
         <a-select style="width: 120px" v-model:value="status">
           <a-select-option v-for="item in dataStatusList" :value="item.value">{{ item.description
-          }}</a-select-option>
+            }}</a-select-option>
         </a-select>
       </a-space>
     </div>
@@ -113,8 +113,8 @@
 
 
 <script lang="ts" setup>
-import { watch, ref, computed, onMounted, createVNode } from 'vue';
-import { apiClient, downloadFile } from '@/utils/ApiClientHelper'
+import { watch, h, ref, computed, onMounted, createVNode } from 'vue';
+import { apiClient } from '@/utils/ApiClientHelper'
 import dayjs from "dayjs";
 import { Sorter } from "@/enums/common/Sorter";
 import type { TableQueryModelWithData } from "@/models/common/TableQueryModel";
@@ -124,9 +124,11 @@ import QuestionResult from '@/components/questionnaire/QuestionResult.vue'
 import { ExclamationCircleOutlined } from '@ant-design/icons-vue';
 import { message, Modal } from 'ant-design-vue';
 import { useAccountStore } from "@/stores/accountStore";
+import { useGlobalStore } from "@/stores/globalStore";
 import { DataStatusEnum } from '@/enums/common/DataStatus';
 import { GerderDescription } from '@/enums/GerderEnum'
 import { EnumHelper } from '@/utils/EnumHelper'
+import PdfViewer from '@/components/pdf/PDFViewer.vue'
 
 const props = defineProps({
   importId: String
@@ -157,6 +159,8 @@ const dataStatusList = [
     description: "未完成"
   }
 ];
+const globalStore = useGlobalStore();
+const baseURL = globalStore.config.baseURL;
 const accountStore = useAccountStore();
 const tableContainer = ref<any>();
 const tableHeight = computed(() => {
@@ -203,7 +207,7 @@ onMounted(() => {
   TestResultGridQuery();
 })
 const pdfUrl = computed(() => {
-  return `/Report/GetReportFile/${currentAnswerId.value}`
+  return `${baseURL}/Static/Pdfs/${currentAnswerId.value}/ELA学习能力测评报告.pdf`
 })
 //#region 计算属性
 const columns = computed(() => {
@@ -327,21 +331,26 @@ const download = async (record: TestResultQueryRow): Promise<void> => {
     return;
   }
   currentAnswerId.value = record.answerId;
+  if (!pdfUrl.value) {
+    message.warn('PDF源不可用');
+    return;
+  }
+
   try {
-    //P0-A10：报告改为鉴权下载，不再直接访问匿名静态目录
-    const blob = await downloadFile(pdfUrl.value);
+    const response: Response = await fetch(pdfUrl.value);
+    const blob: Blob = await response.blob();
     const url: string = URL.createObjectURL(blob);
     const a: HTMLAnchorElement = document.createElement("a");
     a.href = url;
-    a.download = 'ELA学习能力测评报告.pdf';
+    a.download = pdfUrl.value.split('/').pop() || 'document.pdf';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     message.success('下载PDF完成');
-  } catch (error: any) {
+  } catch (error) {
     console.error('下载PDF失败', error);
-    message.error(error?.message || '下载PDF失败');
+    message.error('下载PDF失败');
   }
 };
 //抽屉
