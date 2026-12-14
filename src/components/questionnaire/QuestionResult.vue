@@ -378,6 +378,7 @@ const SaveTestResult = async () => {
   console.log(student.value)
   if (!currentEvaluationStandard.value) {
     message.error("请先选择评测等级");
+    loading.value = false;
     return;
   }
   try {
@@ -385,7 +386,8 @@ const SaveTestResult = async () => {
     const response = await apiClient.post('/Questionnaire/SaveTestResult', data)
     console.log('响应:', response)
     if (response.status == 1 && response.data != "") {
-      message.success(`保存成功`);
+      message.success(`保存成功，报告生成中…`);
+      await waitForReport(testResult.value.answerId)
     } else {
       message.error(`保存题目信息失败，请联系测评老师！`);
     }
@@ -394,6 +396,35 @@ const SaveTestResult = async () => {
   }
   loading.value = false;
 }
+
+/**
+ * 轮询报告生成状态（P1-1.7：PDF 由后端后台 STA 队列生成，接口不再阻塞）
+ * @param answerId 测评编码
+ */
+const waitForReport = async (answerId: string) => {
+  if (!answerId) return;
+  for (let i = 0; i < 30; i++) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+      const response = await apiClient.post(`/Report/GetJobStatus/${answerId}`);
+      const job = response?.data;
+      if (!job) continue;
+      if (job.status === 'SUCCEEDED') {
+        message.success('报告已生成，可在“测评结果”中下载');
+        return;
+      }
+      if (job.status === 'FAILED') {
+        message.error(`报告生成失败：${job.error || '请稍后重试'}`);
+        return;
+      }
+    } catch (error) {
+      console.error('查询报告状态失败:', error);
+      return;
+    }
+  }
+  message.warning('报告仍在后台生成中，请稍后到“测评结果”里下载');
+}
+
 const loading = ref<boolean>(false);
 </script>
 

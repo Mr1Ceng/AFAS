@@ -78,4 +78,30 @@ apiClient.interceptors.response.use(
     return Promise.reject(error)
   }
 )
-export { apiClient }
+
+/**
+ * 带登录态下载文件（P0-A10）
+ * 报告等敏感文件不再走匿名 /Static，改为调用后端鉴权接口后以 Blob 返回。
+ * @param url 后端接口路径（如 /Report/GetReportFile/xxx）
+ * @returns 文件 Blob
+ */
+const downloadFile = async (url: string): Promise<Blob> => {
+  const store = (await import('@/stores/accountStore')).useAccountStore();
+  const response = await axios.post(url, {}, {
+    baseURL,
+    responseType: 'blob',
+    timeout: 60000,
+    headers: { Authorization: store.token },
+  });
+  const contentType = String(response.headers['content-type'] || '');
+  if (contentType.includes('application/json')) {
+    //后端的业务异常统一返回 HTTP 200 + JSON，这里需要识别并抛出可读错误
+    const text = await (response.data as Blob).text();
+    let payload: any = {};
+    try { payload = JSON.parse(text); } catch { /* ignore */ }
+    throw new Error(payload?.data?.businessMessage || payload?.message || '下载失败');
+  }
+  return response.data as Blob;
+}
+
+export { apiClient, downloadFile }

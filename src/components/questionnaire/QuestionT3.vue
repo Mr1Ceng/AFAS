@@ -86,7 +86,6 @@ const SaveAnswerT3 = async () => {
       questionId: questionInfo.value.questionId,
       level1: ForwardLevelResult.value,
       level2: BackwardLevelResult.value,
-      standardScore: result.value,
       remark: remark.value,
       answerList: list
     }
@@ -133,7 +132,7 @@ watch(() => props.isCurrent, async (newValue, oldValue) => {
 
 const remark = ref<string>("");
 const result = computed(() => {
-  return ForwardLevelResult.value * 5 + BackwardLevelResult.value * 10;
+  return Math.min(100, Math.max(0, ForwardLevelResult.value * 5 + BackwardLevelResult.value * 10));
 })
 
 // #endregion

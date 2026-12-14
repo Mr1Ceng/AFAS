@@ -88,7 +88,6 @@ const SaveAnswerS3 = async () => {
       timeConsume: timeConsume.value,
       rightNumber: rightCount.value,
       errorNumber: errorCount.value,
-      standardScore: result.value,
       remark: remark.value,
       answerList: list
     }
@@ -151,7 +150,7 @@ watch(() => props.isCurrent, async (newValue, oldValue) => {
 const remark = ref<string>("");
 const timeConsume = ref<number>(0);
 const result = computed(() => {
-  return rightCount.value + 20;
+  return Math.min(100, Math.max(0, rightCount.value + 20));
 })
 
 // #endregion
@@ -160,6 +159,7 @@ const result = computed(() => {
 
 const maxMin: number = 2.5;
 const seconds = ref<number>(maxMin * 60);
+const timeUp = ref<boolean>(false); //P1-B6：计时到点后锁定作答
 let timer: number | null = null; // 计时器类型为 number 或 null
 
 const startTimer = (): void => {
@@ -168,8 +168,8 @@ const startTimer = (): void => {
       seconds.value--;
       if (seconds.value == 0) {
         stopTimer();
-        console.log("时间到");
-        message.error("时间到");
+        timeUp.value = true;
+        message.warning("时间到，已锁定作答，请提交当前结果");
       }
     }, 1000);
   }
@@ -303,6 +303,7 @@ const getGridIcon = (value: number) => {
   </a-flex>
   <a-flex v-show="stepIndex != 0" class="h-full" :justify="'space-between'" :align="'flex-start'">
     <a-flex class="h-full w-[calc(100%-400px)] pl-4 pr-4 overflow-y-scroll" :vertical="true" :justify="'space-between'"
+      :class="timeUp ? 'pointer-events-none opacity-60' : ''"
       :align="'flex-start'">
       <a-collapse class="w-full" v-model:activeKey="activeKey" :bordered="false" style="">
         <template #expandIcon="{ isActive }">

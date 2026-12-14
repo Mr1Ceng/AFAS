@@ -83,7 +83,6 @@ const SaveAnswerT1 = async () => {
       number2: number2Question.value.questionA,
       number3: number3Question.value.questionA,
       errorNumber: storyErrorCount.value,
-      standardScore: result.value,
       remark: remark.value,
       answerList: list
     }
@@ -145,7 +144,7 @@ watch(() => props.isCurrent, async (newValue, oldValue) => {
 
 const remark = ref<string>("");
 const result = computed(() => {
-  return 70 - 5 * (number1Question.value.errorCount + number2Question.value.errorCount + number3Question.value.errorCount + storyErrorCount.value);
+  return Math.min(100, Math.max(0, 70 - 5 * (number1Question.value.errorCount + number2Question.value.errorCount + number3Question.value.errorCount + storyErrorCount.value)));
 })
 
 // #endregion

@@ -62,7 +62,6 @@ const SaveAnswerS5 = async () => {
       answerImage: answerImage.value,
       shapeNumber: shapeCount.value,
       errorNumber: errorCount.value,
-      standardScore: result.value,
       remark: remark.value
     }
     console.log(data)
@@ -109,7 +108,7 @@ const shapeCount = ref<number>(0);
 const remark = ref<string>("");
 const timeConsume = ref<number>(0);
 const result = computed(() => {
-  return timeConsume.value == 0 ? 0 : _.floor(10 * shapeCount.value - 10 * errorCount.value + 10 * 180 / timeConsume.value);
+  return timeConsume.value == 0 ? 0 : Math.min(100, Math.max(0, _.floor(10 * shapeCount.value - 10 * errorCount.value + 10 * 180 / timeConsume.value)));
 })
 
 // #endregion
@@ -117,6 +116,7 @@ const result = computed(() => {
 // #region 计时器
 const maxMin: number = 2;
 const seconds = ref<number>(60);
+const timeUp = ref<boolean>(false); //P1-B6：计时到点后锁定作答
 let timer: number | null = null; // 计时器类型为 number 或 null
 
 const startTimer = (): void => {
@@ -129,7 +129,8 @@ const startTimer = (): void => {
           setModalVisible(true);
         } else {
           stopTimer();
-          message.error("时间到");
+          timeUp.value = true;
+          message.warning("时间到，已锁定作答，请提交当前结果");
           setModalVisible(true);
         }
       }
@@ -291,7 +292,7 @@ onUnmounted(() => {
       </a-collapse>
       <div ref="containerRef" class="w-full flex flex-auto justify-around items-center bg-white">
         <img v-show="stepIndex == 1" :src="questionImage" class="w-full" height="auto" />
-        <canvas v-show="stepIndex == 2" ref="canvasRef" class="bg-white"></canvas>
+        <canvas v-show="stepIndex == 2" ref="canvasRef" class="bg-white" :class="timeUp ? 'pointer-events-none opacity-60' : ''"></canvas>
         <!-- :width="1000" :height="600"  -->
         <img v-show="stepIndex > 2" :src="questionImage" class="w-1/2" height="auto" />
         <img v-show="stepIndex > 2" :src="answerImage" class="w-1/2" height="auto" />

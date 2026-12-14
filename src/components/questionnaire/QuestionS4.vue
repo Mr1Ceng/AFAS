@@ -86,7 +86,6 @@ const SaveAnswerS4 = async () => {
       questionImage: questionImage.value,
       answerImage: answerImage.value,
       CrossNumber: crossCount.value,
-      standardScore: result.value,
       remark: remark.value
     }
     console.log(data)
@@ -132,7 +131,7 @@ const crossCount = ref<number>(0);
 const remark = ref<string>("");
 const timeConsume = ref<number>(0);
 const result = computed(() => {
-  return 80 - 5 * crossCount.value;
+  return Math.min(100, Math.max(0, 80 - 5 * crossCount.value));
 })
 
 // #endregion
@@ -140,6 +139,7 @@ const result = computed(() => {
 // #region 计时器
 const maxMin: number = 3;
 const seconds = ref<number>(maxMin * 60);
+const timeUp = ref<boolean>(false); //P1-B6：计时到点后锁定作答
 let timer: number | null = null; // 计时器类型为 number 或 null
 
 const startTimer = (): void => {
@@ -148,8 +148,8 @@ const startTimer = (): void => {
       seconds.value--;
       if (seconds.value == 0) {
         stopTimer();
-        console.log("时间到");
-        message.error("时间到");
+        timeUp.value = true;
+        message.warning("时间到，已锁定作答，请提交当前结果");
       }
     }, 1000);
   }
@@ -289,6 +289,7 @@ const smVisible = ref<boolean>(false);
           </a-collapse>
         </div>
         <div class="w-3/4 h-full flex justify-center items-center">
+          :class="timeUp ? 'pointer-events-none opacity-60' : ''"
           <div v-show="stepIndex == 1" class="w-full h-full">
             <SpiralMaze ref="spiralMaze" v-model:layer="spiralMazeSetting.ringNumber"
               v-model:spacing="spiralMazeSetting.spacing" v-model:perturbation="spiralMazeSetting.perturbation"

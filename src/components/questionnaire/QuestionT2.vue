@@ -79,7 +79,6 @@ const SaveAnswerT2 = async () => {
       questionId: questionInfo.value.questionId,
       number1: diffRightCount.value,
       number2: sameRightCount.value,
-      standardScore: result.value,
       remark: remark.value,
       answerList: list
     }
@@ -126,7 +125,7 @@ watch(() => props.isCurrent, async (newValue, oldValue) => {
 
 const remark = ref<string>("");
 const result = computed(() => {
-  return diffRightCount.value * 5 + sameRightCount.value * 10;
+  return Math.min(100, Math.max(0, diffRightCount.value * 5 + sameRightCount.value * 10));
 })
 const changeAnswer = (questionSort: number) => {
   var answer = _.find(bQuestionT2QList.value, (x: { questionSort: number; }) => x.questionSort == questionSort);

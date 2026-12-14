@@ -54,7 +54,6 @@ const SaveAnswerS1 = async () => {
       answerId: answerStore._answerId,
       questionId: questionInfo.value.questionId,
       originScore: middleTimeConsume.value,
-      standardScore: result.value,
       remark: remark.value,
       answerList: [
         {
@@ -122,7 +121,7 @@ const middleTimeConsume = computed(() => {
   return [smallGridTimeConsume.value, middleGridTimeConsume.value, largeGridTimeConsume.value].sort((a: number, b: number) => a - b)[1];
 })
 const result = computed(() => {
-  return middleTimeConsume.value > 50 ? 60 - (middleTimeConsume.value - 50) / 2 : 60 + (50 - middleTimeConsume.value) * 2
+  return Math.min(100, Math.max(0, Math.round(middleTimeConsume.value > 50 ? 60 - (middleTimeConsume.value - 50) / 2 : 60 + (50 - middleTimeConsume.value) * 2)))
 })
 
 // #endregion
